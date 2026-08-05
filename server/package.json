@@ -6,7 +6,9 @@
   "main": "index.js",
   "scripts": {
     "dev": "nodemon index.js",
-    "start": "node index.js"
+    "start": "node index.js",
+    "db:reset": "node scripts/resetDb.js",
+    "db:seed": "node scripts/seedDemoData.js"
   },
   "engines": {
     "node": ">=22.5.0"

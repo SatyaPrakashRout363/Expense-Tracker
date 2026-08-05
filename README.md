@@ -25,6 +25,17 @@ Then open http://localhost:5173, register an account, and start tracking.
 
 The server reads config from `server/.env` (already created with a dev JWT secret; regenerate `JWT_SECRET` for any real deployment). Data is stored locally in `server/db/expense_tracker.db` (SQLite, gitignored).
 
+## Database
+
+Uses **SQLite** via Node's built-in `node:sqlite` module — a lightweight, open-source, embedded database with zero native dependencies (no separate DB server to install or run). Schema lives in `server/db/schema.sql` and is applied automatically on server start.
+
+Convenience scripts (run from the repo root, or `--prefix server`):
+
+| Command | What it does |
+|---|---|
+| `npm run db:reset` | Deletes the local `.db`/`.db-wal`/`.db-shm` files and recreates a fresh schema. Stop the server first — it holds the file open. |
+| `npm run db:seed` | Seeds (or reuses) a demo account with sample expenses, income, and budgets. Prints the login credentials on completion. Override with `SEED_EMAIL`/`SEED_PASSWORD` env vars. |
+
 ## Project structure
 ```
 server/   Express API, SQLite models, JWT auth, routes
