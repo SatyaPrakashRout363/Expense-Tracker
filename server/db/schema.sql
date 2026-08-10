@@ -2,6 +2,7 @@ CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   email TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
+  base_currency TEXT NOT NULL DEFAULT 'USD',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -20,6 +21,8 @@ CREATE TABLE IF NOT EXISTS expenses (
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
   amount REAL NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'USD',
+  exchange_rate REAL NOT NULL DEFAULT 1,
   description TEXT NOT NULL DEFAULT '',
   payment_method TEXT NOT NULL DEFAULT 'Cash',
   notes TEXT NOT NULL DEFAULT '',

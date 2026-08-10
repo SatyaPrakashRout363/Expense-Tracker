@@ -12,6 +12,7 @@ const budgetRoutes = require('./routes/budgets');
 const incomeRoutes = require('./routes/income');
 const reportRoutes = require('./routes/reports');
 const aiRoutes = require('./routes/ai');
+const settingsRoutes = require('./routes/settings');
 
 const app = express();
 app.use(cors());
@@ -26,6 +27,7 @@ app.use('/api/budgets', requireAuth, budgetRoutes);
 app.use('/api/income', requireAuth, incomeRoutes);
 app.use('/api/reports', requireAuth, reportRoutes);
 app.use('/api/ai', requireAuth, aiRoutes);
+app.use('/api/settings', requireAuth, settingsRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

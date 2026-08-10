@@ -50,13 +50,15 @@ const Expense = {
   create(userId, data) {
     const stmt = db.prepare(
       `INSERT INTO expenses
-        (user_id, category_id, amount, description, payment_method, notes, date, recurring_interval, recurring_source_id, next_occurrence)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        (user_id, category_id, amount, currency, exchange_rate, description, payment_method, notes, date, recurring_interval, recurring_source_id, next_occurrence)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
     const info = stmt.run(
       userId,
       data.categoryId || null,
       data.amount,
+      data.currency || 'USD',
+      typeof data.exchangeRate === 'number' ? data.exchangeRate : 1,
       data.description || '',
       data.paymentMethod || 'Cash',
       data.notes || '',
@@ -69,12 +71,14 @@ const Expense = {
   },
   update(id, userId, data) {
     db.prepare(
-      `UPDATE expenses SET category_id = ?, amount = ?, description = ?, payment_method = ?,
+      `UPDATE expenses SET category_id = ?, amount = ?, currency = ?, exchange_rate = ?, description = ?, payment_method = ?,
         notes = ?, date = ?, recurring_interval = ?, next_occurrence = ?
        WHERE id = ? AND user_id = ?`
     ).run(
       data.categoryId || null,
       data.amount,
+      data.currency || 'USD',
+      typeof data.exchangeRate === 'number' ? data.exchangeRate : 1,
       data.description || '',
       data.paymentMethod || 'Cash',
       data.notes || '',
@@ -100,7 +104,7 @@ const Expense = {
   categoryTotals(userId, startDate, endDate) {
     return db
       .prepare(
-        `SELECT c.id AS category_id, c.name, c.color, c.icon, COALESCE(SUM(e.amount), 0) AS total
+        `SELECT c.id AS category_id, c.name, c.color, c.icon, COALESCE(SUM(e.amount * e.exchange_rate), 0) AS total
          FROM categories c
          LEFT JOIN expenses e ON e.category_id = c.id AND e.date >= ? AND e.date <= ? AND e.user_id = c.user_id
          WHERE c.user_id = ?
@@ -111,7 +115,7 @@ const Expense = {
   monthlyTotals(userId, months) {
     return db
       .prepare(
-        `SELECT strftime('%Y-%m', date) AS month, COALESCE(SUM(amount), 0) AS total
+        `SELECT strftime('%Y-%m', date) AS month, COALESCE(SUM(amount * exchange_rate), 0) AS total
          FROM expenses WHERE user_id = ? AND date >= ?
          GROUP BY month ORDER BY month`
       )
@@ -119,7 +123,9 @@ const Expense = {
   },
   totalForRange(userId, startDate, endDate) {
     return db
-      .prepare('SELECT COALESCE(SUM(amount), 0) AS total FROM expenses WHERE user_id = ? AND date >= ? AND date <= ?')
+      .prepare(
+        'SELECT COALESCE(SUM(amount * exchange_rate), 0) AS total FROM expenses WHERE user_id = ? AND date >= ? AND date <= ?'
+      )
       .get(userId, startDate, endDate).total;
   },
 };

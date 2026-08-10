@@ -1,6 +1,8 @@
 const express = require('express');
 const Expense = require('../models/Expense');
+const User = require('../models/User');
 const { todayISO, addInterval } = require('../utils/dates');
+const { getRate } = require('../services/fxRateService');
 
 const router = express.Router();
 
@@ -13,6 +15,8 @@ function materializeDueRecurring(userId) {
     Expense.create(userId, {
       categoryId: src.category_id,
       amount: src.amount,
+      currency: src.currency,
+      exchangeRate: src.exchange_rate,
       description: src.description,
       paymentMethod: src.payment_method,
       notes: src.notes,
@@ -25,6 +29,8 @@ function materializeDueRecurring(userId) {
     Expense.update(src.id, userId, {
       categoryId: src.category_id,
       amount: src.amount,
+      currency: src.currency,
+      exchangeRate: src.exchange_rate,
       description: src.description,
       paymentMethod: src.payment_method,
       notes: src.notes,
@@ -62,39 +68,64 @@ function validateExpense(body) {
     return 'Amount must be a positive number';
   }
   if (!body.date) return 'Date is required';
+  if (body.currency && (typeof body.currency !== 'string' || !/^[A-Za-z]{3}$/.test(body.currency))) {
+    return 'Currency must be a 3-letter code';
+  }
   if (body.recurringInterval && !['weekly', 'monthly', 'yearly'].includes(body.recurringInterval)) {
     return 'Recurring interval must be weekly, monthly, or yearly';
   }
   return null;
 }
 
-router.post('/', (req, res) => {
-  const error = validateExpense(req.body);
-  if (error) return res.status(400).json({ error });
+async function applyFx(userId, data) {
+  const currency = (data.currency || 'USD').toUpperCase();
+  const user = User.findById(userId);
+  const baseCurrency = (user?.base_currency || 'USD').toUpperCase();
 
-  const data = { ...req.body };
-  if (data.recurringInterval) {
-    data.nextOccurrence = addInterval(data.date, data.recurringInterval);
+  // store exchangeRate to convert from original currency -> base currency
+  const exchangeRate = await getRate(currency, baseCurrency);
+  return { ...data, currency, exchangeRate };
+}
+
+router.post('/', async (req, res, next) => {
+  try {
+    const error = validateExpense(req.body);
+    if (error) return res.status(400).json({ error });
+
+    let data = { ...req.body };
+    data = await applyFx(req.userId, data);
+
+    if (data.recurringInterval) {
+      data.nextOccurrence = addInterval(data.date, data.recurringInterval);
+    }
+    const expense = Expense.create(req.userId, data);
+    res.status(201).json(expense);
+  } catch (e) {
+    next(e);
   }
-  const expense = Expense.create(req.userId, data);
-  res.status(201).json(expense);
 });
 
-router.put('/:id', (req, res) => {
-  const existing = Expense.findById(req.params.id, req.userId);
-  if (!existing) return res.status(404).json({ error: 'Expense not found' });
+router.put('/:id', async (req, res, next) => {
+  try {
+    const existing = Expense.findById(req.params.id, req.userId);
+    if (!existing) return res.status(404).json({ error: 'Expense not found' });
 
-  const error = validateExpense(req.body);
-  if (error) return res.status(400).json({ error });
+    const error = validateExpense(req.body);
+    if (error) return res.status(400).json({ error });
 
-  const data = { ...req.body };
-  if (data.recurringInterval) {
-    data.nextOccurrence = existing.next_occurrence || addInterval(data.date, data.recurringInterval);
-  } else {
-    data.nextOccurrence = null;
+    let data = { ...req.body };
+    data = await applyFx(req.userId, data);
+
+    if (data.recurringInterval) {
+      data.nextOccurrence = existing.next_occurrence || addInterval(data.date, data.recurringInterval);
+    } else {
+      data.nextOccurrence = null;
+    }
+    const updated = Expense.update(req.params.id, req.userId, data);
+    res.json(updated);
+  } catch (e) {
+    next(e);
   }
-  const updated = Expense.update(req.params.id, req.userId, data);
-  res.json(updated);
 });
 
 router.delete('/:id', (req, res) => {
