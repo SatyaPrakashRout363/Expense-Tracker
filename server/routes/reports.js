@@ -1,6 +1,7 @@
 const express = require('express');
 const Expense = require('../models/Expense');
 const Income = require('../models/Income');
+const Insights = require('../models/Insights');
 const { currentMonth, monthsAgoISO, todayISO } = require('../utils/dates');
 
 const router = express.Router();
@@ -30,6 +31,26 @@ router.get('/monthly-trend', (req, res) => {
   const since = monthsAgoISO(months - 1).slice(0, 7) + '-01';
   const totals = Expense.monthlyTotals(req.userId, since);
   res.json(totals);
+});
+
+// GET /api/reports/insights
+// optional query params:
+// - month=YYYY-MM
+// - severity=LOW|MEDIUM|HIGH|CRITICAL (filters anomaly cards)
+// - noCache=true (bypass 5m cache)
+router.get('/insights', (req, res) => {
+  const month = req.query.month || currentMonth();
+  const severity = req.query.severity;
+  const noCache = String(req.query.noCache || '').toLowerCase() === 'true';
+
+  const data = Insights.getInsights(req.userId, { month, noCache });
+
+  const filtered = { ...data };
+  if (severity) {
+    filtered.anomalies = data.anomalies.filter((a) => a.severity === severity);
+  }
+
+  res.json(filtered);
 });
 
 router.get('/export/csv', (req, res) => {
