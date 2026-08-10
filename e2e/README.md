@@ -107,5 +107,50 @@ needed to avoid collisions with identically-labelled filter-bar fields.
 
 ## Artifacts
 
-`playwright-report/`, `test-results/`, and `.features-gen/` are generated on
-each run and are git-ignored (see `.gitignore`).
+`playwright-report/`, `test-results/`, `.features-gen/`, `allure-results/`,
+and `allure-report/` are generated on each run and are git-ignored (see
+`.gitignore`).
+
+## Allure report
+
+The suite also emits raw Allure results via the `allure-playwright` reporter
+into `allure-results/`. To turn those into a viewable HTML report:
+
+```
+npm run report:allure   # requires a JVM on PATH — needs Java 8+ installed
+npx allure open allure-report   # or just open allure-report/index.html
+```
+
+## CI/CD (self-hosted runner)
+
+`.github/workflows/e2e-ci.yml` runs the whole pipeline on a **self-hosted**
+GitHub Actions runner — i.e. it builds, deploys, and tests the app on
+whatever machine you register as the runner, rather than a GitHub-hosted
+cloud VM.
+
+**One-time setup:**
+1. In the repo on GitHub: **Settings → Actions → Runners → New self-hosted
+   runner**, and follow the OS-specific `config`/`run` commands GitHub gives
+   you to register your machine as a runner for this repo.
+2. Make sure Git Bash, Node.js 22+, and a JVM (Java 8+, for the Allure CLI)
+   are available on that machine — the workflow installs Node and Java via
+   `actions/setup-node`/`actions/setup-java` on each run, but the runner
+   itself still needs Git Bash for the `shell: bash` steps.
+3. (Optional) Add a repo secret named `JWT_SECRET`. If omitted, the workflow
+   generates a random one for each run — fine for e2e testing, since every
+   test creates its own throwaway user.
+
+**What the pipeline does, in order:** checkout → install deps → build the
+client → *deploy to the local environment* (writes `server/.env`, starts the
+API and a production client preview server in the background on the runner,
+health-checks both) → install Playwright browsers → run the e2e suite against
+that local deployment → generate the Allure report → upload the Allure
+report, raw Allure results, and the Playwright HTML report as workflow
+artifacts → stop the background server/client processes.
+
+**Triggers:** push to `main`/`automation-script`, pull requests into `main`,
+or manually via **Actions → E2E CI/CD (self-hosted local deploy) → Run
+workflow**.
+
+After a run finishes, download the `allure-report` artifact from the
+workflow run's summary page and open `index.html` locally to view it.
