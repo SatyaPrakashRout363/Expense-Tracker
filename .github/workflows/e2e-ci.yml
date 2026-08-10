@@ -58,7 +58,7 @@ jobs:
           nohup npm run start --prefix server > server.log 2>&1 &
           echo $! > server.pid
 
-          nohup npx --prefix client vite preview --port 5173 --strictPort > client.log 2>&1 &
+          nohup npm run preview --prefix client -- --port 5173 --strictPort > client.log 2>&1 &
           echo $! > client.pid
 
           echo "Waiting for API on http://localhost:5000/api/health ..."
