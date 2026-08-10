@@ -50,6 +50,31 @@ CREATE TABLE IF NOT EXISTS income (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- AI module tables
+CREATE TABLE IF NOT EXISTS ai_suggestions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expense_id INTEGER REFERENCES expenses(id) ON DELETE SET NULL,
+  suggested_category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
+  confidence REAL NOT NULL DEFAULT 0,
+  reason TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS anomaly_alerts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expense_id INTEGER NOT NULL REFERENCES expenses(id) ON DELETE CASCADE,
+  z_score REAL NOT NULL,
+  mean REAL NOT NULL,
+  stddev REAL NOT NULL,
+  threshold REAL NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(expense_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_expenses_user_date ON expenses(user_id, date);
 CREATE INDEX IF NOT EXISTS idx_income_user_date ON income(user_id, date);
 CREATE INDEX IF NOT EXISTS idx_budgets_user_month ON budgets(user_id, month);
+CREATE INDEX IF NOT EXISTS idx_ai_suggestions_user_created ON ai_suggestions(user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_anomaly_alerts_user_created ON anomaly_alerts(user_id, created_at);

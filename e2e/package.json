@@ -1,0 +1,18 @@
+{
+  "name": "expense-tracker-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright + BDD (playwright-bdd) end-to-end test suite for the Expense Tracker app",
+  "scripts": {
+    "test": "bddgen && playwright test",
+    "test:headed": "bddgen && playwright test --headed",
+    "test:ui": "bddgen && playwright test --ui",
+    "test:debug": "bddgen && playwright test --debug",
+    "report": "playwright show-report",
+    "install-browsers": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "playwright-bdd": "^9.1.0"
+  }
+}

@@ -8,7 +8,8 @@
     "dev": "nodemon index.js",
     "start": "node index.js",
     "db:reset": "node scripts/resetDb.js",
-    "db:seed": "node scripts/seedDemoData.js"
+    "db:seed": "node scripts/seedDemoData.js",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=22.5.0"
