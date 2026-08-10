@@ -5,6 +5,7 @@ import Card from '../components/Card';
 import CategoryPieChart from '../components/CategoryPieChart';
 import MonthlyBarChart from '../components/MonthlyBarChart';
 import ExpenseTable from '../components/ExpenseTable';
+import AIInsightsWidget from '../components/AIInsightsWidget';
 
 export default function Dashboard() {
   const [summary, setSummary] = useState(null);
@@ -57,14 +58,22 @@ export default function Dashboard() {
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-        <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border border-gray-100 dark:border-gray-700">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+        <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border border-gray-100 dark:border-gray-700 lg:col-span-2">
           <h2 className="font-semibold mb-2">Spending by category</h2>
           <CategoryPieChart data={summary.categoryTotals} />
         </div>
+        <AIInsightsWidget />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
         <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border border-gray-100 dark:border-gray-700">
           <h2 className="font-semibold mb-2">Last 6 months</h2>
           <MonthlyBarChart data={trend} />
+        </div>
+        <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border border-gray-100 dark:border-gray-700">
+          <h2 className="font-semibold mb-2">Recent transactions</h2>
+          <ExpenseTable expenses={recent} />
         </div>
       </div>
 
