@@ -9,7 +9,9 @@
     "server": "npm run dev --prefix server",
     "client": "npm run dev --prefix client",
     "db:reset": "npm run db:reset --prefix server",
-    "db:seed": "npm run db:seed --prefix server"
+    "db:seed": "npm run db:seed --prefix server",
+    "test:e2e": "npm --prefix e2e test",
+    "test:e2e:install": "npm --prefix e2e install && npx --prefix e2e playwright install --with-deps"
   },
   "devDependencies": {
     "concurrently": "^9.1.0"
